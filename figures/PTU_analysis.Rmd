@@ -36,6 +36,15 @@ str(data)
 ```
 
 ```{r}
+behaviour_data <- read_csv("../data/Statistics-WT_DOBAUG12026_PTU_LIGHTDARK.csv")
+
+behaviour_data <- behaviour_data %>%
+  clean_names()
+
+str(behaviour_data)
+```
+
+```{r}
 hr_data <- data %>%
   select(
     concentration_g_l,
@@ -44,16 +53,6 @@ hr_data <- data %>%
   mutate(concentration_g_l = factor(concentration_g_l, levels = c("DMSO", "0.02", "0.04", "0.06", "0.08", "0.1")))
 
 str(hr_data)
-```
-
-heart rate linear model
-```{r}
-heart_model<-lm(heart_rate_bpm ~ concentration_ug_l, data = hr_data)
-summary(heart_model)
-``
-
-hr_anova<-aov(heart_rate_bpm ~ concentration_ug_l, data = hr_data)
-summary(hr_anova)
 ```
 
 ```{r}
@@ -129,24 +128,6 @@ hatch_data <- data %>%
   )
 
 str(hatch_data)
-```
-
-hatch model
-```{r}
-hatch_model <- lm(
-  percent_hatched ~ concentration_ug_l * dpf + plate_number,
-  data = hatch_long
-)
-
-summary(hatch_model)
-anova(hatch_model)
-```
-
-pair-wise post hoc
-```{r}
-emm_hatch <- emmeans(hatch_model, ~ concentration_ug_l | dpf)
-
-pairs(emm_hatch, adjust = "tukey")
 ```
 
 ```{r}
@@ -254,21 +235,64 @@ ggsave(
 )
 ```
 
-gfp model
 ```{r}
-gfp_model <- lm(
-  log_ctcf ~ concentration_g_l * dpf,
-  data = log_gfp_reduced
-)
+behaviour_data <- behaviour_data %>%
+  select(
+    concentration_g_l,
+    distance_moved_mm,
+    time_bin) %>%
+  filter(!is.na(distance_moved_mm)) %>%
+  mutate(concentration_g_l = factor(concentration_g_l, levels = c("DMSO", "0.02", "0.04", "0.06", "0.08", "0.1")))
 
-summary(gfp_model)
-anova(gfp_model)
+str(behaviour_data)
 ```
 
-
-pair-wise post hoc
 ```{r}
-emm_gfp <- emmeans(gfp_model, ~ concentration_g_l | dpf)
+lightdark_plot <- ggplot(behaviour_data,
+                         aes(x = factor(time_bin), y = distance_moved_mm,
+                             color = concentration_g_l, group = concentration_g_l)) +
 
-pairs(emm_gfp, adjust = "tukey")
+  # Mean ± SE per concentration (dodged so overlapping bars stay readable)
+  stat_summary(fun = mean, geom = "line", linewidth = 0.8,
+               position = position_dodge(width = 0.4)) +
+  stat_summary(fun.data = mean_se, geom = "errorbar", width = 0.2,
+               position = position_dodge(width = 0.4)) +
+  stat_summary(fun = mean, geom = "point", size = 3,
+               position = position_dodge(width = 0.4)) +
+
+  scale_color_manual(
+    values = c(
+      "DMSO" = "#A1D99B",
+      "0.02" = "#74C476",
+      "0.04" = "#41AB5D",
+      "0.06" = "#238B45",
+      "0.08" = "#006D2C",
+      "0.1"  = "#00441B"
+    ),
+    name = "PTU Concentration (g/L)"
+  ) +
+
+  scale_x_discrete(
+    labels = c("00:00-10:00", "10:00-20:00", "20:00-30:00",
+               "30:00-40:00", "40:00-50:00", "50:00-60:00")
+  ) +
+
+  labs(
+    title = "PTU @ 2 dpf",
+    x = "Time bins",
+    y = "Total distance moved (mm)"
+  ) +
+
+  theme_bw()
+
+lightdark_plot
+```
+```{r}
+ggsave(
+  filename = "../figures/lightdark.png",
+  plot = lightdark_plot,
+  width = 8,
+  height = 4,
+  dpi = 300
+)
 ```
