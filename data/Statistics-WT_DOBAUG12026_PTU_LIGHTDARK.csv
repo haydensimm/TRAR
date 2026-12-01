@@ -1,7 +1,4 @@
-Selection Result,Trial,Arena,Time bin,Distance moved
-,,,,Center-point
-,,,,Total
-,,,,mm
+Selection Result,Trial,Arena,Time bin,Distance moved (mm)
 0.1,Trial     1,A6,0:00:00-0:10:00,400.377
 0.1,Trial     1,A6,0:10:00-0:20:00,2362.34
 0.1,Trial     1,A6,0:20:00-0:30:00,556.359
