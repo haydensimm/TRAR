@@ -14,18 +14,17 @@ output: html_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
+Loading required packages
 ```{r}
 library(tidyverse)
 library(ggplot2)
 library(purrr)
-library(lme4)
-library(lmerTest)
-library(emmeans)
 library(dplyr)
 library(janitor)
 library(car)
 ```
 
+Reading in CSV data
 ```{r}
 data <- read_csv("../data/TRAR11_F2_PTU.csv")
 
@@ -35,6 +34,7 @@ data <- data %>%
 str(data)
 ```
 
+Reading in behaviour CSV, currently separate but will be combined with whole CSV
 ```{r}
 behaviour_data <- read_csv("../data/Statistics-WT_DOBAUG12026_PTU_LIGHTDARK.csv")
 
@@ -44,6 +44,7 @@ behaviour_data <- behaviour_data %>%
 str(behaviour_data)
 ```
 
+Selecting just relevant heart rate data for plot
 ```{r}
 hr_data <- data %>%
   select(
@@ -55,6 +56,7 @@ hr_data <- data %>%
 str(hr_data)
 ```
 
+Making heart rate plot
 ```{r}
 heart_plot <- ggplot(hr_data, aes(x = concentration_g_l, y = heart_rate_bpm)) +
 
@@ -95,6 +97,7 @@ heart_plot <- ggplot(hr_data, aes(x = concentration_g_l, y = heart_rate_bpm)) +
   ) +
 
   labs(
+    title = "Measured at 2 dpf in Chorion",
     x = expression("PTU Concentration (g/L)"),
     y = "Heart rate (bpm)"
   ) +
@@ -152,7 +155,7 @@ hatch_plot <- ggplot(hatch_data, aes(x = concentration_g_l, y = hatch_dpf)) +
     guide = "none"
   ) +
 
-  facet_wrap(~ day_dosed_dpf, labeller = labeller(day_dosed_dpf = function(x) paste("Dosed at", x, "dpf"))) +
+  facet_wrap(~ day_dosed_dpf, labeller = labeller(day_dosed_dpf = function(x) paste("Exposed at", x, "dpf"))) +
 
   labs(
     x = "PTU Concentration (g/L)",
@@ -278,7 +281,7 @@ lightdark_plot <- ggplot(behaviour_data,
   ) +
 
   labs(
-    title = "PTU @ 2 dpf",
+    title = "PTU at 2 dpf",
     x = "Time bins",
     y = "Total distance moved (mm)"
   ) +
