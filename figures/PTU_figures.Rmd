@@ -256,6 +256,7 @@ str(behaviour_data)
 
 
 ```{r}
+
 # Time bins in chronological order, with start time (minutes) and position index
 bin_info <- behaviour_data %>%
   distinct(time_bin) %>%
@@ -306,7 +307,7 @@ lightdark_plot <- ggplot(plot_data,
     scales = "free_y",
     independent = "y",
     switch = "y",
-    labeller = labeller(day_dosed_dpf = function(x) paste("Dosed at", x, "dpf"))
+    labeller = labeller(day_dosed_dpf = function(x) paste("Exposed at", x, "dpf"))
   ) +
 
   scale_color_manual(
