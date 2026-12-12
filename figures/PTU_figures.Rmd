@@ -22,6 +22,7 @@ library(purrr)
 library(dplyr)
 library(janitor)
 library(car)
+library(ggh4x)
 ```
 
 Reading in CSV data
@@ -36,7 +37,7 @@ str(data)
 
 Reading in behaviour CSV, currently separate but will be combined with whole CSV
 ```{r}
-behaviour_data <- read_csv("../data/Statistics-WT_DOBAUG12026_PTU_LIGHTDARK.csv")
+behaviour_data <- read_csv("../data/behaviour.csv")
 
 behaviour_data <- behaviour_data %>%
   clean_names()
@@ -241,27 +242,71 @@ ggsave(
 ```{r}
 behaviour_data <- behaviour_data %>%
   select(
+    day_dosed_dpf,
     concentration_g_l,
     distance_moved_mm,
-    time_bin) %>%
+    time_bin,
+    mean_velocity_mm_min) %>%
   filter(!is.na(distance_moved_mm)) %>%
-  mutate(concentration_g_l = factor(concentration_g_l, levels = c("DMSO", "0.02", "0.04", "0.06", "0.08", "0.1")))
+  mutate(concentration_g_l = factor(concentration_g_l, levels = c("DMSO", "0.02","0.04", "0.06", "0.08", "0.1"))) %>%
+  mutate(day_dosed_dpf = factor(day_dosed_dpf, levels = c("0", "2", "4")))
 
 str(behaviour_data)
 ```
 
 ```{r}
-lightdark_plot <- ggplot(behaviour_data,
-                         aes(x = factor(time_bin), y = distance_moved_mm,
-                             color = concentration_g_l, group = concentration_g_l)) +
+# Time bins in chronological order, with start time (minutes) and position index
+bin_info <- behaviour_data %>%
+  distinct(time_bin) %>%
+  mutate(start_min = as.numeric(lubridate::hms(str_extract(time_bin, "^[^-]+"))) / 60) %>%
+  arrange(start_min) %>%
+  mutate(idx = row_number())
 
-  # Mean ± SE per concentration (dodged so overlapping bars stay readable)
-  stat_summary(fun = mean, geom = "line", linewidth = 0.8,
-               position = position_dodge(width = 0.4)) +
-  stat_summary(fun.data = mean_se, geom = "errorbar", width = 0.2,
-               position = position_dodge(width = 0.4)) +
-  stat_summary(fun = mean, geom = "point", size = 3,
-               position = position_dodge(width = 0.4)) +
+bin_levels <- bin_info$time_bin
+
+# Shaded intervals: bins starting in 10-20, 30-40, 50-60 min
+shade_rects <- bin_info %>%
+  filter(start_min %% 20 >= 10) %>%
+  group_by(block = floor(start_min / 20)) %>%
+  summarise(xmin = min(idx) - 0.5, xmax = max(idx) + 0.5, .groups = "drop")
+
+# Long format: one row per measurement, with a metric column
+plot_data <- behaviour_data %>%
+  mutate(time_bin = factor(time_bin, levels = bin_levels)) %>%
+  pivot_longer(
+    cols = c(distance_moved_mm, mean_velocity_mm_min),
+    names_to = "metric",
+    values_to = "value"
+  ) %>%
+  mutate(metric = factor(
+    metric,
+    levels = c("distance_moved_mm", "mean_velocity_mm_min"),
+    labels = c("Total distance moved (mm)", "Mean velocity (mm/min)")
+  ))
+
+lightdark_plot <- ggplot(plot_data,
+                         aes(x = time_bin, y = value,
+                             color = concentration_g_l,
+                             group = concentration_g_l)) +
+
+  # Darker grey background for the 10-20, 30-40 and 50-60 min intervals
+  geom_rect(data = shade_rects,
+            aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf),
+            inherit.aes = FALSE,
+            fill = "grey60", alpha = 0.5) +
+
+  # Mean per concentration, line only
+  stat_summary(fun = mean, geom = "line", linewidth = 0.8) +
+
+  # Metric labels on top, dpf labels on the left, independent y axes per panel
+  facet_grid2(
+    rows = vars(day_dosed_dpf),
+    cols = vars(metric),
+    scales = "free_y",
+    independent = "y",
+    switch = "y",
+    labeller = labeller(day_dosed_dpf = function(x) paste(x, "dpf"))
+  ) +
 
   scale_color_manual(
     values = c(
@@ -275,27 +320,34 @@ lightdark_plot <- ggplot(behaviour_data,
     name = "PTU Concentration (g/L)"
   ) +
 
+  # Label only every 10 minutes (every 20th 30 s bin), showing the bin start time
   scale_x_discrete(
-    labels = c("00:00-10:00", "10:00-20:00", "20:00-30:00",
-               "30:00-40:00", "40:00-50:00", "50:00-60:00")
+    breaks = bin_levels[seq(1, length(bin_levels), by = 20)],
+    labels = function(x) str_extract(x, "^[^-]+") %>%
+      str_remove("^0:") %>%
+      str_replace("^00:", "0:")
   ) +
 
   labs(
-    title = "PTU at 2 dpf",
     x = "Time bins",
-    y = "Total distance moved (mm)"
+    y = NULL
   ) +
 
-  theme_bw()
+  theme_bw() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    strip.placement = "outside"
+  )
 
 lightdark_plot
 ```
+
 ```{r}
 ggsave(
   filename = "../figures/lightdark.png",
   plot = lightdark_plot,
   width = 8,
-  height = 4,
+  height = 6,
   dpi = 300
 )
 ```
