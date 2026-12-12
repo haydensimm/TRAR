@@ -1,4 +1,4 @@
-DOB,day dosed (dpf),Trial,Arena,Selection Result,Time bin,Distance moved (mm),Mean Velocity (mm/min)
+DOB,day dosed (dpf),Trial,Arena,Concentration (g/L),Time bin,Distance moved (mm),Mean Velocity (mm/min)
 2026-07-29,0,Trial     1,A1,DMSO,0:00:00-0:00:30,42.0512,84.6329
 2026-07-29,0,Trial     1,A1,DMSO,0:00:30-0:01:00,27.3353,54.6487
 2026-07-29,0,Trial     1,A1,DMSO,0:01:00-0:01:30,36.7886,73.5476
