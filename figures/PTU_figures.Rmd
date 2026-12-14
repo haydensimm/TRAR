@@ -35,6 +35,7 @@ data <- data %>%
 str(data)
 ```
 
+
 Reading in behaviour CSV, currently separate but will be combined with whole CSV
 ```{r}
 behaviour_data <- read_csv("../data/behaviour.csv")
@@ -244,10 +245,10 @@ behaviour_data <- behaviour_data %>%
   select(
     day_dosed_dpf,
     concentration_g_l,
-    distance_moved_mm,
+    total_distance_moved_mm,
     time_bin,
-    mean_velocity_mm_min) %>%
-  filter(!is.na(distance_moved_mm)) %>%
+    maximum_velocity_mm_min) %>%
+  filter(!is.na(total_distance_moved_mm)) %>%
   mutate(concentration_g_l = factor(concentration_g_l, levels = c("DMSO", "0.02","0.04", "0.06", "0.08", "0.1"))) %>%
   mutate(day_dosed_dpf = factor(day_dosed_dpf, levels = c("0", "2", "4")))
 
@@ -276,14 +277,14 @@ shade_rects <- bin_info %>%
 plot_data <- behaviour_data %>%
   mutate(time_bin = factor(time_bin, levels = bin_levels)) %>%
   pivot_longer(
-    cols = c(distance_moved_mm, mean_velocity_mm_min),
+    cols = c(total_distance_moved_mm, maximum_velocity_mm_min),
     names_to = "metric",
     values_to = "value"
   ) %>%
   mutate(metric = factor(
     metric,
-    levels = c("distance_moved_mm", "mean_velocity_mm_min"),
-    labels = c("Total distance moved (mm)", "Mean velocity (mm/min)")
+    levels = c("total_distance_moved_mm", "maximum_velocity_mm_min"),
+    labels = c("Total distance moved (mm)", "Maximum velocity (mm/min)")
   ))
 
 lightdark_plot <- ggplot(plot_data,
@@ -322,25 +323,26 @@ lightdark_plot <- ggplot(plot_data,
     name = "PTU Concentration (g/L)"
   ) +
 
-  # Label only every 10 minutes (every 20th 30 s bin), showing the bin start time
-  scale_x_discrete(
-    breaks = bin_levels[seq(1, length(bin_levels), by = 20)],
+  # Label only every 10 minutes (every 20th 30 s bin), showing the
+    scale_x_discrete(
+    limits = c(bin_levels, "60:00"),
+    breaks = c(bin_levels[seq(1, length(bin_levels), by = 20)], "60:00"),
     labels = function(x) str_extract(x, "^[^-]+") %>%
       str_remove("^0:") %>%
       str_replace("^00:", "0:")
   ) +
-
+  
   labs(
-    x = "Time bins",
+    x = "Time",
     y = NULL
   ) +
 
   theme_bw() +
   theme(
     axis.text.x = element_text(angle = 45, hjust = 1),
-    strip.placement = "outside"
+    strip.placement = "outside",
+    legend.position = "bottom"
   )
-
 lightdark_plot
 ```
 
